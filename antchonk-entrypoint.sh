@@ -119,6 +119,13 @@ cfg = {
         "reasoning_soft_landing": True, "answer_room": True,
     },
 }
+# Upstream v0.2.47 nemochonk_kind._pack_keys() derives --vision/--vision-mode from these
+# keys and DROPS raw flags unless they are in user_args. Set both so CPU vision survives.
+vision = next((args[i + 1] for i in range(len(args) - 1) if args[i] == "--vision"), "")
+vmode = next((args[i + 1] for i in range(len(args) - 1) if args[i] == "--vision-mode"), "cpu")
+if vision:
+    cfg["nemochonk_vision"] = vision
+    cfg["nemochonk_vision_device"] = vmode
 open("/data/state/run.json", "w", encoding="utf-8").write(json.dumps(cfg, indent=2))
 '
 
