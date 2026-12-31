@@ -49,8 +49,7 @@ RUN cmake -S /src/antchonk/engine/src/nemochonk -B /src/build -G Ninja \
       -DNEMOCHONK_PTXAS_VERBOSE=ON \
     && cmake --build /src/build -j "$(nproc)" --target ncx \
     && install -Dm755 /src/build/ncx /out/antchonk \
-    && install -Dm644 /src/antchonk/rtx/experts.profile /out/experts.profile \
-    && install -Dm755 /src/antchonk/rtx/tokenizer_from_gguf.py /out/tokenizer_from_gguf.py
+    && install -Dm644 /src/antchonk/rtx/experts.profile /out/experts.profile
 
 # ---------- 2. runtime: upstream prebuilt Strata image (no upstream compilation) ----------
 FROM ghcr.io/niko1221/strata:${UPSTREAM_STRATA_TAG}
@@ -70,7 +69,7 @@ RUN set -e; \
 ENV LD_LIBRARY_PATH=/opt/antchonk/cuda-libs
 COPY --from=builder /out/antchonk /opt/antchonk/antchonk
 COPY --from=builder /out/experts.profile /opt/antchonk/experts.profile
-COPY --from=builder /out/tokenizer_from_gguf.py /opt/antchonk/rtx/tokenizer_from_gguf.py
+COPY tokenizer_from_gguf.py /opt/antchonk/rtx/tokenizer_from_gguf.py
 COPY antchonk-entrypoint.sh /opt/antchonk/entrypoint.sh
 # No GPU on the build runner: libcuda.so.1 comes from the host driver at runtime,
 # so verify the binary's dynamic libraries instead of executing it here.
