@@ -126,6 +126,9 @@ vmode = next((args[i + 1] for i in range(len(args) - 1) if args[i] == "--vision-
 if vision:
     cfg["nemochonk_vision"] = vision
     cfg["nemochonk_vision_device"] = vmode
+drafter = next((args[i + 1] for i in range(len(args) - 1) if args[i] == "--dmtp5"), "")
+if drafter:
+    cfg["nemochonk_dmtp5"] = drafter
 open("/data/state/run.json", "w", encoding="utf-8").write(json.dumps(cfg, indent=2))
 '
 
