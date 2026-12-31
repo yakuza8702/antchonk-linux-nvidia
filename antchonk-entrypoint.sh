@@ -122,6 +122,14 @@ cfg = {
 open("/data/state/run.json", "w", encoding="utf-8").write(json.dumps(cfg, indent=2))
 '
 
+if [ -n "$VISION" ]; then
+  if [ ! -f "$VISION" ]; then
+    echo "antchonk-linux-nvidia: WARNING vision file not found: $VISION" >&2
+  fi
+  echo "antchonk-linux-nvidia: vision=$VISION mode=$VISION_MODE"
+else
+  echo "antchonk-linux-nvidia: vision=off (set VISION to a Vision .strata pack or compatible mmproj.gguf)"
+fi
 echo "antchonk-linux-nvidia: model=$(basename "$MODEL") ctx=$CONTEXT kv=$KV port=$PORT host=$HOST"
 # shellcheck disable=SC2086
 exec "$PY" -X utf8 -I -B "$TERMINAL/serve/server.py" \
