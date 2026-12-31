@@ -36,7 +36,9 @@ Host requirements: NVIDIA driver **580+**, NVIDIA Container Toolkit, ~41 GB free
 | `HOST` | `0.0.0.0` | Bind address (set `127.0.0.1` for local-only) |
 | `API_KEY` | auto-generated | API key; use `NO_API_KEY=1` for loopback without a key |
 | `VRAM_RESERVE_MIB` | `512` | VRAM left free for other programs |
-| `DMTP5` | empty | Optional path to the MTP-5 drafter GGUF (`--dmtp5`) |
+| `DMTP5` | empty | Optional path to a DMTP-5 `.strata` pack, or `gguf` if your GGUF embeds the MTP block |
+| `VISION` | empty | Optional path to `mmproj-*.gguf` for picture input |
+| `VISION_MODE` | `auto` | `auto` (CPU vision on <22 GiB VRAM), `cpu`, `demand`, `gpu` |
 
 ## Build
 

@@ -44,6 +44,8 @@ TMAX="${TMAX:-64}"
 SPEC="${SPEC:-1}"
 VRAM_RESERVE_MIB="${VRAM_RESERVE_MIB:-512}"
 DMTP5="${DMTP5:-}"
+VISION="${VISION:-}"          # optional mmproj GGUF path for picture input
+VISION_MODE="${VISION_MODE:-auto}"  # auto|gpu|demand|cpu (auto <= 22 GiB VRAM -> CPU vision)
 
 # API key: required when listening on 0.0.0.0; set NO_API_KEY=1 to force loopback without a key.
 API_ARGS="--no-api-key"
@@ -65,6 +67,7 @@ fi
 # Write the run config in the exact shape antchonk's start.ps1 uses for serve/server.py.
 MODEL="$MODEL" CONTEXT="$CONTEXT" PORT="$PORT" KV="$KV" TMAX="$TMAX" \
 SPEC="$SPEC" VRAM_RESERVE_MIB="$VRAM_RESERVE_MIB" DMTP5="$DMTP5" \
+VISION="$VISION" VISION_MODE="$VISION_MODE" \
 "$PY" -X utf8 -I -B -c '
 import json, os
 m = os.environ["MODEL"]
@@ -73,6 +76,8 @@ args = ["--model", m, "--ctx", os.environ["CONTEXT"], "--max-ctx", os.environ["C
         "--spec", os.environ["SPEC"], "--vram-reserve-mib", os.environ["VRAM_RESERVE_MIB"]]
 if os.environ.get("DMTP5"):
     args += ["--dmtp5", os.environ["DMTP5"]]
+if os.environ.get("VISION"):
+    args += ["--vision", os.environ["VISION"], "--vision-mode", os.environ["VISION_MODE"]]
 env = {
     "NCX_PROFILE": "/opt/antchonk/experts.profile",
     "NCX_RAM_KEEP_GIB": "4.5",
