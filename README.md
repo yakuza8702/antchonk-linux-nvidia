@@ -6,7 +6,7 @@ Docker image for [antchonk](https://github.com/Makdok/antchonk) (`ncx`, the fast
 
 - **Runtime base is upstream's prebuilt image** `ghcr.io/niko1221/strata:0.2.47-cuda13` — it already carries the Python 3.12 Terminal (`serve/server.py`, `nemochonk_tokenizer`, `gguf_reader`) and the CUDA 13 runtime libraries. No upstream code is compiled here.
 - **Builder compiles only antchonk's `ncx` target** for one architecture (`-DCMAKE_CUDA_ARCHITECTURES=86`), shallow-fetched at pinned `c9923d96a4a44626e8daad0a3352f8851f4bff6d` (0.3.1), with `ccache` + GitHub Actions `gha` and registry `buildcache` layers.
-- The binary is installed as `/opt/antchonk/antchonk` so upstream `serve/nemochonk_kind.py` recognises it as a NemoChonk engine.
+- The binary is installed as `/opt/antchonk/strata-nemochonk` so upstream `serve/nemochonk_kind.py` (`EXE_PREFIX = "strata-nemochonk"`) recognises it as a NemoChonk engine — enabling the full NemoChonk dialect, tool-call parsing and in-process CPU vision.
 
 ## Run with your existing GGUF
 

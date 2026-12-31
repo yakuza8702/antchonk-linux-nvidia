@@ -19,7 +19,7 @@ clean_val() {
 
 # Debug / inspection escape hatches
 if [ "${1:-}" = "sh" ] || [ "${1:-}" = "bash" ]; then exec "$@"; fi
-if [ "${1:-}" = "--version" ]; then exec "$APP/antchonk" --version; fi
+if [ "${1:-}" = "--version" ]; then exec "$APP/strata-nemochonk" --version; fi
 
 MODEL_PATH=$(clean_val "${MODEL_PATH:-}")
 if [ -z "$MODEL_PATH" ]; then
@@ -107,7 +107,7 @@ for k, v in os.environ.items():
         env[k] = v.split("#", 1)[0].strip()
 cfg = {
     "arch": "nemochonk", "family": "nemochonk", "backend": "cuda",
-    "exe": "/opt/antchonk/antchonk", "cwd": "/opt/antchonk",
+    "exe": "/opt/antchonk/strata-nemochonk", "cwd": "/opt/antchonk",
     "log": "/data/state/engine.log", "model": m,
     "tokenizer": "/data/state/tokenizer",
     "host": "127.0.0.1", "port": int(os.environ["PORT"]),

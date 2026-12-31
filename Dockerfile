@@ -48,7 +48,7 @@ RUN cmake -S /src/antchonk/engine/src/nemochonk -B /src/build -G Ninja \
       -DCMAKE_CUDA_COMPILER_LAUNCHER=ccache \
       -DNEMOCHONK_PTXAS_VERBOSE=ON \
     && cmake --build /src/build -j "$(nproc)" --target ncx \
-    && install -Dm755 /src/build/ncx /out/antchonk \
+    && install -Dm755 /src/build/ncx /out/strata-nemochonk \
     && install -Dm644 /src/antchonk/rtx/experts.profile /out/experts.profile
 
 # ---------- 2. runtime: upstream prebuilt Strata image (no upstream compilation) ----------
@@ -67,7 +67,9 @@ RUN set -e; \
     [ -n "$pkg" ] || { echo "upstream cuda13 engine package not found" >&2; exit 1; }; \
     ln -sfn "$pkg" /opt/antchonk/cuda-libs
 ENV LD_LIBRARY_PATH=/opt/antchonk/cuda-libs
-COPY --from=builder /out/antchonk /opt/antchonk/antchonk
+# Named strata-nemochonk so upstream v0.2.47's nemochonk_kind.is_nemochonk_exe()
+# (EXE_PREFIX = "strata-nemochonk") enables the full NemoChonk dialect and in-process vision.
+COPY --from=builder /out/strata-nemochonk /opt/antchonk/strata-nemochonk
 COPY --from=builder /out/experts.profile /opt/antchonk/experts.profile
 COPY tokenizer_from_gguf.py /opt/antchonk/rtx/tokenizer_from_gguf.py
 COPY antchonk-entrypoint.sh /opt/antchonk/entrypoint.sh
@@ -76,7 +78,7 @@ COPY antchonk-entrypoint.sh /opt/antchonk/entrypoint.sh
 RUN set -e; chmod 755 /opt/antchonk/entrypoint.sh; \
     test -f /opt/strata/terminal/serve/server.py; \
     test -f /opt/strata/terminal/tools/nemochonk_tokenizer.py; \
-    missing=$(ldd /opt/antchonk/antchonk | grep "not found" | grep -v -E 'libcuda\.so|libnvidia' || true); \
+    missing=$(ldd /opt/antchonk/strata-nemochonk | grep "not found" | grep -v -E 'libcuda\.so|libnvidia' || true); \
     if [ -n "$missing" ]; then echo "unresolved libraries: $missing" >&2; exit 1; fi; \
     echo "antchonk ncx (sm_86) OK; libcuda.so.1 comes from the host driver"
 
