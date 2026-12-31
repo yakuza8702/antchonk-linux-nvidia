@@ -1,0 +1,86 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      push:
+        description: Push the image to ghcr.io
+        type: boolean
+        default: true
+
+env:
+  IMAGE: ghcr.io/yakuza8702/antchonk-linux-nvidia
+  CUDA_ARCH: "86"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image (sm_86 / RTX 30-series)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' || inputs.push == true }}
+          provenance: false
+          build-args: |
+            CUDA_ARCH=${{ env.CUDA_ARCH }}
+          tags: |
+            ${{ env.IMAGE }}:sm86
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.title=antchonk-linux-nvidia
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            io.antchonk.upstream=Makdok/antchonk@c9923d96a4a44626e8daad0a3352f8851f4bff6d
+            io.strata.runtime=ghcr.io/niko1221/strata:0.2.47-cuda13
+            io.antchonk.cuda_arch=86
+          cache-from: |
+            type=gha,scope=antchonk-sm86,ignore-error=true
+            type=registry,ref=${{ env.IMAGE }}:buildcache,ignore-error=true
+          cache-to: |
+            type=gha,mode=max,scope=antchonk-sm86,ignore-error=true
+            type=registry,ref=${{ env.IMAGE }}:buildcache,mode=max,ignore-error=true
+
+      - name: Smoke test image (no GPU on the runner — binary layout and libraries only)
+        if: github.event_name == 'push' || inputs.push == true
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint sh "${IMAGE}:sm86" -c '
+            set -e
+            /opt/antchonk/antchonk --version
+            test -x /opt/antchonk/antchonk
+            test -f /opt/antchonk/experts.profile
+            test -f /opt/antchonk/rtx/tokenizer_from_gguf.py
+            test -f /opt/strata/terminal/serve/server.py
+            test -f /opt/strata/terminal/tools/nemochonk_tokenizer.py
+            missing=$(ldd /opt/antchonk/antchonk | grep "not found" | grep -v "libcuda.so.1" || true)
+            [ -z "$missing" ] || { echo "unresolved libraries:"; echo "$missing"; exit 1; }
+            echo "smoke test OK: antchonk ncx (sm_86) + upstream Terminal"
+          '
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### antchonk-linux-nvidia (sm_86 / RTX 30-series)"
+            echo "- engine: Makdok/antchonk 0.3.1 \`ncx\` target, CUDA arch 86 only"
+            echo "- runtime base: upstream \`ghcr.io/niko1221/strata:0.2.47-cuda13\` (no upstream compilation)"
+            echo "- image: \`${IMAGE}:sm86\` and \`${IMAGE}:latest\`"
+          } >> "$GITHUB_STEP_SUMMARY"
