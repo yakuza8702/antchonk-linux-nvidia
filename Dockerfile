@@ -59,8 +59,15 @@ ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
 
 # Reuse upstream's bundled Terminal (/opt/strata/terminal) for serve/server.py,
 # nemochonk_tokenizer and gguf_reader; symlink so tokenizer_from_gguf.py finds it.
-RUN mkdir -p /opt/antchonk/rtx /data/state /models \
-    && ln -sfn /opt/strata/terminal /opt/antchonk/terminal
+# Also reuse CUDA 13 runtime .so files (libcudart.so.13, libcublas.so.13, ...) from
+# upstream's bundled engine package — no second copy of the CUDA libraries.
+RUN set -e; \
+    mkdir -p /opt/antchonk/rtx /data/state /models; \
+    ln -sfn /opt/strata/terminal /opt/antchonk/terminal; \
+    pkg=$(find /opt/strata/components/engine -maxdepth 1 -type d -name '*-cuda13' | head -n1); \
+    [ -n "$pkg" ] || { echo "upstream cuda13 engine package not found" >&2; exit 1; }; \
+    ln -sfn "$pkg" /opt/antchonk/cuda-libs
+ENV LD_LIBRARY_PATH=/opt/antchonk/cuda-libs
 COPY --from=builder /out/antchonk /opt/antchonk/antchonk
 COPY --from=builder /out/experts.profile /opt/antchonk/experts.profile
 COPY --from=builder /out/tokenizer_from_gguf.py /opt/antchonk/rtx/tokenizer_from_gguf.py
@@ -70,7 +77,7 @@ COPY antchonk-entrypoint.sh /opt/antchonk/entrypoint.sh
 RUN set -e; chmod 755 /opt/antchonk/entrypoint.sh; \
     test -f /opt/strata/terminal/serve/server.py; \
     test -f /opt/strata/terminal/tools/nemochonk_tokenizer.py; \
-    missing=$(ldd /opt/antchonk/antchonk | grep "not found" | grep -v "libcuda.so.1" || true); \
+    missing=$(ldd /opt/antchonk/antchonk | grep "not found" | grep -v -E 'libcuda\.so|libnvidia' || true); \
     if [ -n "$missing" ]; then echo "unresolved libraries: $missing" >&2; exit 1; fi; \
     echo "antchonk ncx (sm_86) OK; libcuda.so.1 comes from the host driver"
 

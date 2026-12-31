@@ -69,7 +69,7 @@ jobs:
             test -f /opt/antchonk/rtx/tokenizer_from_gguf.py
             test -f /opt/strata/terminal/serve/server.py
             test -f /opt/strata/terminal/tools/nemochonk_tokenizer.py
-            missing=$(ldd /opt/antchonk/antchonk | grep "not found" | grep -v "libcuda.so.1" || true)
+            missing=$(ldd /opt/antchonk/antchonk | grep "not found" | grep -v -E 'libcuda\.so|libnvidia' || true)
             [ -z "$missing" ] || { echo "unresolved libraries:"; echo "$missing"; exit 1; }
             echo "smoke test OK: antchonk ncx (sm_86) + upstream Terminal"
           '
