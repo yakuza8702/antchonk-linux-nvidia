@@ -64,7 +64,6 @@ jobs:
           set -euo pipefail
           docker run --rm --entrypoint sh "${IMAGE}:sm86" -c '
             set -e
-            /opt/antchonk/antchonk --version
             test -x /opt/antchonk/antchonk
             test -f /opt/antchonk/experts.profile
             test -f /opt/antchonk/rtx/tokenizer_from_gguf.py

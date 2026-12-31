@@ -65,10 +65,14 @@ COPY --from=builder /out/antchonk /opt/antchonk/antchonk
 COPY --from=builder /out/experts.profile /opt/antchonk/experts.profile
 COPY --from=builder /out/tokenizer_from_gguf.py /opt/antchonk/rtx/tokenizer_from_gguf.py
 COPY antchonk-entrypoint.sh /opt/antchonk/entrypoint.sh
-RUN chmod 755 /opt/antchonk/entrypoint.sh \
-    && /opt/antchonk/antchonk --version \
-    && test -f /opt/strata/terminal/serve/server.py \
-    && test -f /opt/strata/terminal/tools/nemochonk_tokenizer.py
+# No GPU on the build runner: libcuda.so.1 comes from the host driver at runtime,
+# so verify the binary's dynamic libraries instead of executing it here.
+RUN set -e; chmod 755 /opt/antchonk/entrypoint.sh; \
+    test -f /opt/strata/terminal/serve/server.py; \
+    test -f /opt/strata/terminal/tools/nemochonk_tokenizer.py; \
+    missing=$(ldd /opt/antchonk/antchonk | grep "not found" | grep -v "libcuda.so.1" || true); \
+    if [ -n "$missing" ]; then echo "unresolved libraries: $missing" >&2; exit 1; fi; \
+    echo "antchonk ncx (sm_86) OK; libcuda.so.1 comes from the host driver"
 
 VOLUME ["/data", "/models"]
 EXPOSE 8093
