@@ -89,6 +89,10 @@ env = {
     "NCX_SPEC_SAMPLED": "1",
     "NCX_KV_MARGIN_MIB": "256",
 }
+# Allow any NCX_* container env var to override the defaults above (e.g. NCX_RAM_KEEP_GIB=2.0).
+for k, v in os.environ.items():
+    if k.startswith("NCX_"):
+        env[k] = v
 cfg = {
     "arch": "nemochonk", "family": "nemochonk", "backend": "cuda",
     "exe": "/opt/antchonk/antchonk", "cwd": "/opt/antchonk",
