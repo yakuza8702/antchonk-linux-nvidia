@@ -42,6 +42,11 @@ TOKENIZER_DIR="$STATE/tokenizer"
 if [ ! -f "$TOKENIZER_DIR/tokenizer.json" ]; then
   "$PY" -X utf8 -I -B "$APP/rtx/tokenizer_from_gguf.py" "$MODEL" "$TOKENIZER_DIR"
 fi
+# Always use upstream's pinned chat template: it enables canonical_tools() in serve/frontend.py,
+# so OpenAI API clients that send tools do not hit Jinja's "'dict object' has no attribute 'function'".
+if [ -f "$TOKENIZER_DIR/tokenizer.json" ]; then
+  cp -f "$TERMINAL/data/nemochonk-chat_template.jinja" "$TOKENIZER_DIR/chat_template.jinja"
+fi
 
 PORT=$(clean_val "${PORT:-8093}")
 HOST=$(clean_val "${HOST:-0.0.0.0}")

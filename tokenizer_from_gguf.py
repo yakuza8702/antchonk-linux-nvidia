@@ -47,7 +47,9 @@ def main(model, out):
     template = md["tokenizer.chat_template"]
     digest = hashlib.sha256(str(template or "").replace("\r\n", "\n").rstrip("\n").encode("utf-8")).hexdigest()
     if digest != GGUF_TEMPLATE_SHA256:
-        print(f"[tokenizer] note: chat template differs from antchonk's pinned template ({digest[:12]}); using the GGUF's template", file=sys.stderr)
+        print(f"[tokenizer] note: GGUF chat template differs from pinned ({digest[:12]}); using upstream's pinned template for API tool compatibility", file=sys.stderr)
+    pinned = TERMINAL / "data" / "nemochonk-chat_template.jinja"
+    template = pinned.read_text(encoding="utf-8")
     out = Path(out)
     old = out / "tokenizer.json"            # the one of an earlier run says "model": "gpt2"; a Hugging Face file has a table there
     if old.is_file() and isinstance(json.loads(old.read_text(encoding="utf-8")).get("model"), dict):
@@ -61,7 +63,7 @@ def main(model, out):
     if tok.encode("<s>[INST]a[/INST]</s>", parse_special=True)[:2] != [1, 3] or tok.encode("[INST]")[0] == 3:
         raise SystemExit("the control tokens are not recognised as expected")
     if (out / "chat_template.jinja").read_text(encoding="utf-8") != template:
-        raise SystemExit("the chat template read back differs from the one of the GGUF")
+        raise SystemExit("the chat template read back differs from the pinned template")
     print(json.dumps({"tokens": len(tokens), "merges": len(merges), "control_tokens": types.count(3), "seconds": round(time.time() - t, 1)}))
 
 
