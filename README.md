@@ -38,7 +38,10 @@ Host requirements: NVIDIA driver **580+**, NVIDIA Container Toolkit, ~41 GB free
 | `VRAM_RESERVE_MIB` | `512` | VRAM left free for other programs |
 | `DMTP5` | empty | Optional path to a DMTP-5 `.strata` pack, or `gguf` if your GGUF embeds the MTP block |
 | `VISION` | empty | Optional path to `mmproj-*.gguf` for picture input |
-| `VISION_MODE` | `auto` | `auto` (CPU vision on <22 GiB VRAM), `cpu`, `demand`, `gpu` |
+| `VISION_MODE` | `auto` | `auto` (GPU on-demand on <22 GiB VRAM), `cpu`, `demand`, `gpu` |
+| `CONVERSATION_CACHE_MIB` | `0` (off) | Host-RAM session parking: e.g. `2048` lets switching away and back to a long chat resume from cache instead of cold prefill |
+| `CONVERSATION_CACHE_SLOTS` | `2` | Number of parked conversations |
+| `CONVERSATION_CACHE_MIN_TOKENS` | `1024` | Minimum tokens before a conversation is parked |
 
 ## Build
 
