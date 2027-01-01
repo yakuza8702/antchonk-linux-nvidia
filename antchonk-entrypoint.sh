@@ -46,6 +46,8 @@ fi
 # so OpenAI clients sending tools do not hit "'dict object' has no attribute 'function'").
 # USE_GGUF_TEMPLATE=1 uses the GGUF's own embedded template instead (same as polystrata).
 USE_GGUF_TEMPLATE=$(clean_val "${USE_GGUF_TEMPLATE:-0}")
+POLY_TOOL_FORMAT=$(clean_val "${POLY_TOOL_FORMAT:-0}")
+if [ "$POLY_TOOL_FORMAT" = "1" ]; then USE_GGUF_TEMPLATE=1; fi
 if [ "$USE_GGUF_TEMPLATE" = "1" ]; then
   "$PY" -X utf8 -I -B -c '
 import sys
@@ -171,22 +173,31 @@ echo "antchonk-linux-nvidia: model=$(basename "$MODEL") ctx=$CONTEXT kv=$KV port
 # a tool list. Stops agent harnesses from feeding their tool definitions / <tool_call> XML
 # examples to this model while keeping the ncx engine's full prefill speed.
 DISABLE_TOOLS=$(clean_val "${DISABLE_TOOLS:-0}")
-if [ "$DISABLE_TOOLS" = "1" ]; then
-  cat > "$STATE/no_tools_shim.py" <<'PY'
+if [ "$DISABLE_TOOLS" = "1" ] || [ "$POLY_TOOL_FORMAT" = "1" ]; then
+  cat > "$STATE/tool_shim.py" <<'PY'
 import runpy, sys
 sys.path.insert(0, "/opt/strata/terminal")
 from serve import frontend
 _orig_render = frontend.ChatTemplate.render
+_poly = "poly_tool_format" in sys.argv[1:]
 def _render(self, messages, tools=None, add_generation_prompt=True, **kwargs):
+    if _poly:
+        # Match polystrata's GGUF-template rendering: bare function dicts, no
+        # canonical_tools() / native_json_schema / prepare_messages() rewrite.
+        bare = [t.get("function", t) if isinstance(t, dict) and isinstance(t.get("function"), dict) else t
+                for t in (tools or [])] or None
+        return self.template.render(messages=messages, tools=bare,
+                                    add_generation_prompt=add_generation_prompt, **kwargs)
     return _orig_render(self, messages, tools=None,
                         add_generation_prompt=add_generation_prompt, **kwargs)
 frontend.ChatTemplate.render = _render
-sys.argv = ["/opt/strata/terminal/serve/server.py"] + sys.argv[1:]
+sys.argv = [a for a in sys.argv[1:] if a != "poly_tool_format"]
+sys.argv = ["/opt/strata/terminal/serve/server.py"] + sys.argv
 runpy.run_path("/opt/strata/terminal/serve/server.py", run_name="__main__")
 PY
-  exec "$PY" -X utf8 -I -B "$STATE/no_tools_shim.py" \
-    --engine strata --config "$STATE/run.json" \
-    --host "$HOST" --port "$PORT" --offline $API_ARGS
+  set -- --engine strata --config "$STATE/run.json" --host "$HOST" --port "$PORT" --offline $API_ARGS
+  if [ "$POLY_TOOL_FORMAT" = "1" ]; then set -- "$@" poly_tool_format; fi
+  exec "$PY" -X utf8 -I -B "$STATE/tool_shim.py" "$@"
 fi
 # shellcheck disable=SC2086
 exec "$PY" -X utf8 -I -B "$TERMINAL/serve/server.py" \

@@ -46,6 +46,7 @@ Host requirements: NVIDIA driver **580+**, NVIDIA Container Toolkit, ~41 GB free
 | `USE_GGUF_TEMPLATE` | `0` | `1` uses the GGUF's embedded chat template instead of the pinned Mistral-common template (matches polystrata) |
 | `ANSWER_ROOM` | `1` | `0` lets long thinking consume `max_tokens` instead of reserving ~¼ for the answer |
 | `REASONING_SOFT_LANDING` | `1` | `0` cuts thinking at the budget mid-sentence instead of inserting a landing note and waiting for a sentence end |
+| `POLY_TOOL_FORMAT` | `0` | `1` uses the GGUF's embedded template with polystrata's bare-function tool dicts (no `canonical_tools` / `native_json_schema` rewrite), keeping tool calling while matching polystrata's prompt format |
 
 ## Build
 
