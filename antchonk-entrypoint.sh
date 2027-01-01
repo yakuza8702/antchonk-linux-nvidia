@@ -147,6 +147,7 @@ cfg = {
     "ctx": int(os.environ["CONTEXT"]), "max_tokens": 64000,
     "answer_room": _flag("ANSWER_ROOM", "1"),
     "reasoning_soft_landing": _flag("REASONING_SOFT_LANDING", "1"),
+    "api_monitor": _flag("API_MONITOR", "1"),
     "env": env, "args": args,
     "server": {
         "model_name": "nemochonk-nano-95b-a7b",
