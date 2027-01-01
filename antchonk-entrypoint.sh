@@ -166,25 +166,19 @@ if drafter:
 open("/data/state/run.json", "w", encoding="utf-8").write(json.dumps(cfg, indent=2))
 '
 
-# DISABLE_WEB_CHAT=1: guard the web chat's GET routes so the server is API-only
-# (/v1/*, /health, /api/health, /settings, /config, /mcp stay available).
+# DISABLE_WEB_CHAT=1: serve the standalone API Monitor page at / instead of the
+# chat UI (index.html). Its /web/* and /fonts/* assets stay available, so stats
+# and the request inspector still work; the Chat tab is gone. All API routes stay.
 if [ "$DISABLE_WEB_CHAT" = "1" ]; then
   "$PY" -X utf8 -I -B -c '
 from pathlib import Path
 p = Path("/opt/strata/terminal/serve/server.py")
 s = p.read_text(encoding="utf-8")
-needle = "        def do_GET(self):\n"
-guard = """        def do_GET(self):
-            if os.environ.get("DISABLE_WEB_CHAT") == "1":
-                from urllib.parse import urlsplit
-                _p = urlsplit(self.path).path
-                if _p in ("", "/", "/api-monitor", "/favicon.ico") or _p.startswith(("/web/", "/fonts/")):
-                    self._json(404, {"error": {"message": "web chat disabled (API only)"}})
-                    return
-"""
+needle = """("monitor.html" if path else "index.html")"""
+replacement = """("monitor.html" if (path or os.environ.get("DISABLE_WEB_CHAT") == "1") else "index.html")"""
 if "DISABLE_WEB_CHAT" not in s:
-    assert s.count(needle) == 1, "do_GET not found uniquely"
-    p.write_text(s.replace(needle, guard, 1), encoding="utf-8")
+    assert s.count(needle) == 1, "index.html serve line not found uniquely"
+    p.write_text(s.replace(needle, replacement, 1), encoding="utf-8")
 '
 fi
 
