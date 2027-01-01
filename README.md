@@ -48,7 +48,7 @@ Host requirements: NVIDIA driver **580+**, NVIDIA Container Toolkit, ~41 GB free
 | `REASONING_SOFT_LANDING` | `1` | `0` cuts thinking at the budget mid-sentence instead of inserting a landing note and waiting for a sentence end |
 | `API_MONITOR` | `1` | `0` disables `/api/requests` (needed by the standalone Monitor page's live stats) |
 | `POLY_TOOL_FORMAT` | `0` | `1` uses the GGUF's embedded template with OpenAI-wrapped tool dicts (no `canonical_tools` / `native_json_schema` rewrite), keeping tool calling while matching polystrata's prompt format |
-| `DISABLE_WEB_CHAT` | `0` | `1` serves the standalone Monitor page at `/` instead of the chat UI (no Chat tab; stats/request inspector and all API routes still work) |
+| `DISABLE_WEB_CHAT` | `0` | `1` hides only the Chat tab in the main WebUI and defaults to the Monitor view (CPU/GPU/prefill/experts intact) |
 
 ## Build
 

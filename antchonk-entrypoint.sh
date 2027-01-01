@@ -167,19 +167,21 @@ if drafter:
 open("/data/state/run.json", "w", encoding="utf-8").write(json.dumps(cfg, indent=2))
 '
 
-# DISABLE_WEB_CHAT=1: serve the standalone API Monitor page at / instead of the
-# chat UI (index.html). Its /web/* and /fonts/* assets stay available, so stats
-# and the request inspector still work; the Chat tab is gone. All API routes stay.
+# DISABLE_WEB_CHAT=1: hide only the Chat tab in the main WebUI and default to the
+# Monitor view (CPU/GPU/prefill/experts/etc. all intact). No /web/* or /api/* route
+# is blocked, and no API key is needed (NO_API_KEY=1).
 if [ "$DISABLE_WEB_CHAT" = "1" ]; then
   "$PY" -X utf8 -I -B -c '
 from pathlib import Path
-p = Path("/opt/strata/terminal/serve/server.py")
+p = Path("/opt/strata/terminal/serve/web/index.html")
 s = p.read_text(encoding="utf-8")
-needle = """("monitor.html" if path else "index.html")"""
-replacement = """("monitor.html" if (path or os.environ.get("DISABLE_WEB_CHAT") == "1") else "index.html")"""
+inject = """<!-- DISABLE_WEB_CHAT -->
+<style>#tab-btn-chat,#view-chat{display:none!important}</style>
+<script>if(!location.hash)history.replaceState(null,"",location.pathname+location.search+"#monitor");</script>
+"""
 if "DISABLE_WEB_CHAT" not in s:
-    assert s.count(needle) == 1, "index.html serve line not found uniquely"
-    p.write_text(s.replace(needle, replacement, 1), encoding="utf-8")
+    assert s.count("</head>") == 1, "index.html head not found uniquely"
+    p.write_text(s.replace("</head>", inject + "</head>", 1), encoding="utf-8")
 '
 fi
 
