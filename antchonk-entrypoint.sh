@@ -42,9 +42,22 @@ TOKENIZER_DIR="$STATE/tokenizer"
 if [ ! -f "$TOKENIZER_DIR/tokenizer.json" ]; then
   "$PY" -X utf8 -I -B "$APP/rtx/tokenizer_from_gguf.py" "$MODEL" "$TOKENIZER_DIR"
 fi
-# Always use upstream's pinned chat template: it enables canonical_tools() in serve/frontend.py,
-# so OpenAI API clients that send tools do not hit Jinja's "'dict object' has no attribute 'function'".
-if [ -f "$TOKENIZER_DIR/tokenizer.json" ]; then
+# Chat template: upstream's pinned Mistral-common template by default (enables canonical_tools()
+# so OpenAI clients sending tools do not hit "'dict object' has no attribute 'function'").
+# USE_GGUF_TEMPLATE=1 uses the GGUF's own embedded template instead (same as polystrata).
+USE_GGUF_TEMPLATE=$(clean_val "${USE_GGUF_TEMPLATE:-0}")
+if [ "$USE_GGUF_TEMPLATE" = "1" ]; then
+  "$PY" -X utf8 -I -B -c '
+import sys
+sys.path.insert(0, "/opt/strata/terminal/third_party/strata-gguf-py")
+from gguf.gguf_reader import GGUFReader
+from pathlib import Path
+r = GGUFReader(sys.argv[1])
+f = r.fields.get("tokenizer.chat_template")
+if f is not None:
+    Path(sys.argv[2]).write_text(f.parts[-1].tobytes().decode("utf-8"), encoding="utf-8")
+' "$MODEL" "$TOKENIZER_DIR/chat_template.jinja"
+elif [ -f "$TOKENIZER_DIR/tokenizer.json" ]; then
   cp -f "$TERMINAL/data/nemochonk-chat_template.jinja" "$TOKENIZER_DIR/chat_template.jinja"
 fi
 
@@ -150,6 +163,27 @@ else
   echo "antchonk-linux-nvidia: vision=off (set VISION to a Vision .strata pack or compatible mmproj.gguf)"
 fi
 echo "antchonk-linux-nvidia: model=$(basename "$MODEL") ctx=$CONTEXT kv=$KV port=$PORT host=$HOST"
+# DISABLE_TOOLS=1: never render [AVAILABLE_TOOLS] into the prompt, even if the client sends
+# a tool list. Stops agent harnesses from feeding their tool definitions / <tool_call> XML
+# examples to this model while keeping the ncx engine's full prefill speed.
+DISABLE_TOOLS=$(clean_val "${DISABLE_TOOLS:-0}")
+if [ "$DISABLE_TOOLS" = "1" ]; then
+  cat > "$STATE/no_tools_shim.py" <<'PY'
+import runpy, sys
+sys.path.insert(0, "/opt/strata/terminal")
+from serve import frontend
+_orig_render = frontend.ChatTemplate.render
+def _render(self, messages, tools=None, add_generation_prompt=True, **kwargs):
+    return _orig_render(self, messages, tools=None,
+                        add_generation_prompt=add_generation_prompt, **kwargs)
+frontend.ChatTemplate.render = _render
+sys.argv = ["/opt/strata/terminal/serve/server.py"] + sys.argv[1:]
+runpy.run_path("/opt/strata/terminal/serve/server.py", run_name="__main__")
+PY
+  exec "$PY" -X utf8 -I -B "$STATE/no_tools_shim.py" \
+    --engine strata --config "$STATE/run.json" \
+    --host "$HOST" --port "$PORT" --offline $API_ARGS
+fi
 # shellcheck disable=SC2086
 exec "$PY" -X utf8 -I -B "$TERMINAL/serve/server.py" \
   --engine strata --config "$STATE/run.json" \

@@ -42,6 +42,8 @@ Host requirements: NVIDIA driver **580+**, NVIDIA Container Toolkit, ~41 GB free
 | `CONVERSATION_CACHE_MIB` | `0` (off) | Host-RAM session parking: e.g. `2048` lets switching away and back to a long chat resume from cache instead of cold prefill |
 | `CONVERSATION_CACHE_SLOTS` | `2` | Number of parked conversations |
 | `CONVERSATION_CACHE_MIN_TOKENS` | `1024` | Minimum tokens before a conversation is parked |
+| `DISABLE_TOOLS` | `0` | `1` strips `tools` from prompt rendering so the model never sees harness tool definitions / `<tool_call>` examples |
+| `USE_GGUF_TEMPLATE` | `0` | `1` uses the GGUF's embedded chat template instead of the pinned Mistral-common template (matches polystrata) |
 
 ## Build
 
