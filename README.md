@@ -44,6 +44,8 @@ Host requirements: NVIDIA driver **580+**, NVIDIA Container Toolkit, ~41 GB free
 | `CONVERSATION_CACHE_MIN_TOKENS` | `1024` | Minimum tokens before a conversation is parked |
 | `DISABLE_TOOLS` | `0` | `1` strips `tools` from prompt rendering so the model never sees harness tool definitions / `<tool_call>` examples |
 | `USE_GGUF_TEMPLATE` | `0` | `1` uses the GGUF's embedded chat template instead of the pinned Mistral-common template (matches polystrata) |
+| `ANSWER_ROOM` | `1` | `0` lets long thinking consume `max_tokens` instead of reserving ~¼ for the answer |
+| `REASONING_SOFT_LANDING` | `1` | `0` cuts thinking at the budget mid-sentence instead of inserting a landing note and waiting for a sentence end |
 
 ## Build
 
