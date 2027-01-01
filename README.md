@@ -47,6 +47,7 @@ Host requirements: NVIDIA driver **580+**, NVIDIA Container Toolkit, ~41 GB free
 | `ANSWER_ROOM` | `1` | `0` lets long thinking consume `max_tokens` instead of reserving ~¼ for the answer |
 | `REASONING_SOFT_LANDING` | `1` | `0` cuts thinking at the budget mid-sentence instead of inserting a landing note and waiting for a sentence end |
 | `POLY_TOOL_FORMAT` | `0` | `1` uses the GGUF's embedded template with OpenAI-wrapped tool dicts (no `canonical_tools` / `native_json_schema` rewrite), keeping tool calling while matching polystrata's prompt format |
+| `DISABLE_WEB_CHAT` | `0` | `1` disables the built-in web chat page (`GET /`, `/web/*`, `/fonts/*`, `/api-monitor`) with HTTP 404; `/v1/*`, `/health`, `/settings`, `/config`, `/mcp` stay available |
 
 ## Build
 
