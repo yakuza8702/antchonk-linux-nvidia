@@ -132,6 +132,11 @@ env = {
 for k, v in os.environ.items():
     if k.startswith("NCX_"):
         env[k] = v.split("#", 1)[0].strip()
+# serve/server.py reads answer_room and reasoning_soft_landing from the TOP LEVEL
+# of run.json (lines 14254 and 14293), not from the "server" block.
+def _flag(name, default):
+    return os.environ.get(name, default).strip().lower() in ("1", "true", "yes", "on")
+
 cfg = {
     "arch": "nemochonk", "family": "nemochonk", "backend": "cuda",
     "exe": "/opt/antchonk/strata-nemochonk", "cwd": "/opt/antchonk",
@@ -139,12 +144,12 @@ cfg = {
     "tokenizer": "/data/state/tokenizer",
     "host": "127.0.0.1", "port": int(os.environ["PORT"]),
     "ctx": int(os.environ["CONTEXT"]), "max_tokens": 64000,
+    "answer_room": _flag("ANSWER_ROOM", "1"),
+    "reasoning_soft_landing": _flag("REASONING_SOFT_LANDING", "1"),
     "env": env, "args": args,
     "server": {
         "model_name": "nemochonk-nano-95b-a7b",
         "open_browser": False, "keep_past_reasoning": True,
-        "reasoning_soft_landing": os.environ.get("REASONING_SOFT_LANDING", "1").strip().lower() in ("1", "true", "yes", "on"),
-        "answer_room": os.environ.get("ANSWER_ROOM", "1").strip().lower() in ("1", "true", "yes", "on"),
     },
 }
 # Upstream v0.2.47 nemochonk_kind._pack_keys() derives --vision/--vision-mode from these
