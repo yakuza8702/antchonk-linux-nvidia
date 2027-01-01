@@ -182,11 +182,11 @@ _orig_render = frontend.ChatTemplate.render
 _poly = "poly_tool_format" in sys.argv[1:]
 def _render(self, messages, tools=None, add_generation_prompt=True, **kwargs):
     if _poly:
-        # Match polystrata's GGUF-template rendering: bare function dicts, no
-        # canonical_tools() / native_json_schema / prepare_messages() rewrite.
-        bare = [t.get("function", t) if isinstance(t, dict) and isinstance(t.get("function"), dict) else t
-                for t in (tools or [])] or None
-        return self.template.render(messages=messages, tools=bare,
+        # Match polystrata's GGUF-template rendering: OpenAI-wrapped function dicts,
+        # no canonical_tools() / native_json_schema / prepare_messages() rewrite.
+        wrapped = [t if isinstance(t, dict) and isinstance(t.get("function"), dict)
+                   else {"type": "function", "function": t} for t in (tools or [])] or None
+        return self.template.render(messages=messages, tools=wrapped,
                                     add_generation_prompt=add_generation_prompt, **kwargs)
     return _orig_render(self, messages, tools=None,
                         add_generation_prompt=add_generation_prompt, **kwargs)
